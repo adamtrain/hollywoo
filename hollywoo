@@ -3397,10 +3397,16 @@ class Sound:
         self.volume = max(0, min(10, self.volume + by))
         self.retune = time.monotonic() + .12  # wait for the last key press
 
+    def gain(self):
+        """How loud to play. The default, 50%, is background music; the top
+        half climbs in even steps from there to as loud as it goes."""
+        half = self.volume / 5
+        return (.3 * half if half <= 1 else .3 ** (2 - half)) ** 1.7
+
     def play_from(self, at):
         """Start the track `at` seconds in. Players can't be adjusted while
         they run, so a volume change means a new one picking up the tune."""
-        path, gain = self.path(track_file(self.track)), (self.volume / 10) ** 1.7
+        path, gain = self.path(track_file(self.track)), self.gain()
         tool = self.player[0]
         with wave.open(path, "rb") as f:
             self.length = f.getnframes() / f.getframerate()
