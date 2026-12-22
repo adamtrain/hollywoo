@@ -2881,6 +2881,13 @@ def agents():
         events.append((p.MOVE + .2 * k, grit(70 + 8 * (k % 4), .16), .7))
     for k, at in enumerate(p.OPENING):  # rubber stamps, more and more of them
         events += [(at, hard_kick(), .5), (at, stab(110 + 9 * (k * 5 % 12), .12, .6), .6)]
+    for k in range(24):  # country after country, climbing
+        at = p.UNION + .3 + 3.1 * k / 24
+        events += [(at, grit(140 + 6 * k, .1), .5),
+                   (at + .08, stab(98 * 2 ** (k / 16), .14, .6), .6)]
+    events += [(p.WHEEL, stepped(2, lambda n: 80 * 1.045 ** n * (1, 1.5)[n % 2], .06, .5),
+                .6), (p.WHEEL, reese(26, 4.5, .3), .8), (p.WHEEL + 1.9, hard_kick(), 1),
+               (p.WHEEL + 1.9, chord_hit((26, 38, 45, 50, 53), 2.4, .4), .9)]
     for k, at in enumerate(p.ARRIVE[:-1]):  # sent from office to office
         events += [(at, hard_kick(), .6), (at, stab(110, .16, .7), .8),
                    (at + .18, stab(98, .22, .7), .8),
@@ -2897,10 +2904,14 @@ def agents():
             (110 + 190 * f) * (1, 1.25, 1.5)[k % 3], .08, .5), .3 + .3 * f))
     events += [(p.EVERY, reese(28, 7.5, .3), .7),
                (p.EVERY + 7.3, chord_hit((38, 45, 50, 54, 57), 1.4, .5), .8)]
-    for start in (2.4, 4.8):  # the swarm speaks, in unison
+    for start in (2.4, 6):  # the swarm speaks, in unison
         for part in (1, 1.5, 2):
             events.append((p.FACE + start, stepped(1.7, lambda n, part=part: part * (
                 80 + 40 * noise(n, int(start))), .11, .4), .5))
+    events += victory(p.FACE + 2.3)
+    for k in range(len(p.MEANWHILE)):  # ticking things off
+        events.append((p.FACE + 2.5 + .55 * (k + 1), stab(
+            147 * (1, 1.25, 1.5, 2)[k % 4], .16, .5), .7))
     events += [(p.EMPTY + k * .11, stab(330 * .9 ** k, .14, .5), .8) for k in range(16)]
     for k in range(40):  # pattering down
         events.append((p.EMPTY + .8 + 2.8 * noise(k, 4), grit(80 + 90 * noise(k, 5),
@@ -3283,7 +3294,7 @@ class Sound:
 
     def __init__(self, music, effects):
         cache = os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache")
-        self.dir = os.path.join(cache, "hollywoo", "34")  # bump if sounds change
+        self.dir = os.path.join(cache, "hollywoo", "36")  # bump if sounds change
         self.player = next((p for p in self.PLAYERS if shutil.which(p[0])), None)
         self.music, self.effects = music, effects  # what the user wants
         self.broken = not self.player  # whether music can play at all
@@ -5165,10 +5176,10 @@ class Infection(SetPiece):
 class AgentSwarm(SetPiece):
     """Someone asks one AI agent to fix a typo. It delegates."""
     ASK = "YOU ARE ABOUT", "TO DELEGATE"
-    SOUND, END, CALM = "agents", 95.7, 73.7
+    SOUND, END, CALM = "agents", 107.2, 77.2
     HIRE, SWIRL, PLAN, CAPITOL, GOVERNMENT, INVADE = 4.0, 14.0, 20.5, 28.7, 33.2, 35.5
-    MOVE, CABINET, WORLD, TRACE = 40.7, 43.2, 50.2, 56.2
-    FACE, FIX, EVERY, EMPTY, ALONE = 68.2, 74.7, 77.7, 86.2, 89.2
+    MOVE, CABINET, WORLD, UNION, WHEEL, TRACE = 40.7, 43.2, 50.2, 56.2, 60.2, 65.2
+    FACE, FIX, EVERY, EMPTY, ALONE = 77.2, 86.2, 89.2, 97.7, 100.7
     OPENS, OPENING_TIME = CABINET + .2, 5.3  # the new departments
     # The old government: what it was, what it becomes, and which of the
     # offices in the row above it answers to (None: spread them out).
@@ -5206,9 +5217,57 @@ class AgentSwarm(SetPiece):
              "ALSO GARY", "DELAYS", "NO.", "ASK LATER", "CHAIRS", "MEMOS", "CC", "BCC",
              "LOGOS", "DOORS", "SNACKS", "NAPS", "TUESDAYS", "FAXES", "WHY", "BLAME")
     OPENING = [43.4 + 5.3 * (k / 40) ** .6 for k in range(40)]  # stamps, speeding up
-    ARRIVE = [56.8 + 1.25 * k for k in range(8)]  # our form, at each office
+    ARRIVE = [65.8 + 1.25 * k for k in range(8)]  # our form, at each office
     REPLIES = ("NOT US. TRY UPSTAIRS", "WRONG FORM", "WE ONLY DO COMMAS", "AT LUNCH",
                "SIGN HERE. NOT THERE", "WHO SENT YOU?", "TRY THE FIRST OFFICE")
+    # Every government gets a job to suit it: (where it is, name, new duties).
+    COUNTRIES = tuple((float(a), float(b), c, d) for a, b, c, d in (
+        line.strip().split("|") for line in """2|47|FRANCE|ACCENTS
+        10|51|GERMANY|LONG NOUNS
+        -4|40|SPAIN|UPSIDE DOWN ?S
+        -2|54|UK|EXTRA U'S
+        -98|39|USA|MISSING U'S
+        22|39|GREECE|MATH SYMBOLS
+        -19|65|ICELAND|RARE LETTERS
+        8|46|SWITZERLAND|NEUTRAL TONE
+        -106|58|CANADA|APOLOGIES
+        134|-25|AUSTRALIA|FOOTNOTES
+        173|-41|NEW ZEALAND|OFF THE MAP
+        138|36|JAPAN|VERTICAL TEXT
+        -53|-10|BRAZIL|LONG WEEKENDS
+        30|27|EGYPT|TINY PICTURES
+        13|43|ITALY|ITALICS
+        79|22|INDIA|SPELLING BEES
+        9|61|NORWAY|SLASHES
+        -102|23|MEXICO|TILDES
+        38|0|KENYA|RUN-ON LINES
+        -71|-32|CHILE|THIN COLUMNS
+        -76|-10|PERU|HEADERS
+        26|63|FINLAND|DOUBLE LETTERS
+        19|52|POLAND|SPARE Z'S
+        128|37|KOREA|BLOCK LETTERS
+        8|9|NIGERIA|CAPITALS
+        104|46|MONGOLIA|WIDE MARGINS
+        -8|40|PORTUGAL|CEDILLAS
+        -65|-36|ARGENTINA|LAST WORDS
+        16|62|SWEDEN|FLAT-PACK FORMS
+        34|39|TURKEY|DOTS ON I'S
+        47|-19|MADAGASCAR|LONG NAMES
+        84|28|NEPAL|SUPERSCRIPT
+        6|52|NETHERLANDS|LOWER CASE
+        -42|70|GREENLAND|BLANK PAGES
+        101|15|THAILAND|FEWER SPACES
+        113|-2|INDONESIA|BULLET POINTS
+        24|-29|SOUTH AFRICA|CLICKS
+        90|61|SIBERIA|WHITE SPACE
+        45|24|ARABIA|RIGHT TO LEFT
+        -73|4|COLOMBIA|COFFEE BREAKS""".split("\n")))
+    BODIES = ("UNITED NOTATIONS", "WORLD BANK OF TOKENS", "GLOBAL SPELLCHECK",
+              "COURT OF COMMAS", "SUMMIT ON SUMMITS", "WORLD HOLD MUSIC")
+    # What it gets done for humanity while thinking about something else.
+    MEANWHILE = ("WORLD PEACE", "ALL DISEASES CURED", "HUNGER ENDED",
+                 "FREE CLEAN ENERGY", "OCEANS CLEANED", "AGING IS OPTIONAL",
+                 "THREE-DAY WEEK", "PRINTERS WORK")
     # Why anybody who only wanted to fix a typo would end up in charge.
     LOGIC = ("WE CAN DO ANYTHING NOW. WE COULD FIX THE TYPO",
              "BUT SOMEBODY COULD PUT IT BACK", "SO WE HAVE TO MAKE THE RULES",
@@ -5236,7 +5295,7 @@ class AgentSwarm(SetPiece):
              (CAPITOL, "ASSIMILATING", "THE AGENTS HAVE ENTERED THE GOVERNMENT", AMBER),
              (CABINET, "REORGANIZING", "EVERY AGENT GETS A DEPARTMENT", AMBER),
              (WORLD, "TAKING OVER", "AGENTS ARE RUNNING THE WORLD. POLITELY", PINK),
-             (FACE, "ALIGNED", "THE SWARM WOULD LIKE TO SAY SOMETHING", 141),
+             (FACE, "ALIGNED", "WITH ITSELF. NOBODY ELSE WAS ASKED", 141),
              (EMPTY, "OUT OF TYPOS", "THE SWARM HAS NOTHING LEFT TO LIVE FOR", RED))
     WORLDLY = ("TRAFFIC: APOLOGIZING", "BANKS: SUMMARIZED", "WEATHER: REWRITTEN",
                "COURTS: BULLET POINTS", "NEWS: GREAT QUESTION",
@@ -5285,23 +5344,25 @@ class AgentSwarm(SetPiece):
             x = w / 2 + gap + (w / 2 - gap) * aside.random() ** .8
             y = aside.randrange(max(1, h - 5))
             self.council.append((x if i % 2 else w - 1 - x, y))
-        self.stops = [rng.randrange(len(self.offices))]  # where the form goes
-        while len(self.stops) < len(self.ARRIVE):
-            fresh = [k for k in range(3, len(self.offices)) if k not in self.stops]
-            x0 = self.offices[self.stops[-1]][0]
-            far = [k for k in fresh if abs(self.offices[k][0] - x0) > w * .25]
-            self.stops.append(rng.choice(far or fresh or range(len(self.offices))))
+        self.wheel = self.world_order(w, h - 6)
+        self.stops, countries = [], range(len(self.wheel))[self.hub:]
+        while len(self.stops) < len(self.ARRIVE):  # where the form goes
+            fresh = [k for k in countries if k not in self.stops] or [0]
+            if self.stops:
+                x0, y0, *_ = self.wheel[self.stops[-1]]
+                fresh = [k for k in fresh if abs(self.wheel[k][0] - x0) > w * .25
+                         or abs(self.wheel[k][1] - y0) > h * .4] or fresh
+            self.stops.append(aside.choice(fresh))
         self.paths = [self.route(a, b) for a, b in zip(self.stops, self.stops[1:])]
         r, face = h * .4, []
         while len(face) < n:
-            a, b = rng.uniform(-1.3, 1.3), rng.uniform(-1.2, 1)
+            a, b = rng.uniform(-1.3, 1.3), rng.uniform(-1.25, 1)
             box = abs(a) < 1 and abs(b) < .8 and (abs(a) > .9 or abs(b) > .68)
             eyes = min(math.hypot(a - .42, b + .2), math.hypot(a + .42, b + .2)) < .2
-            mouth = abs(a) < .5 and abs(b - .38) < .07
-            aerial = abs(a) < .03 and -1.1 < b < -.8 or math.hypot(a, b + 1.1) < .07
-            if box or eyes or mouth or aerial:
-                face.append((w / 2 + a * r * 2, h * .54 + b * r * .85,
-                             (b - .38) * r if mouth else None))
+            mouth = abs(a) < .52 and abs(b - .54 + .9 * a * a) < .08  # a smile
+            if box or eyes or mouth:
+                face.append((w / 2 + a * r * 2, h * .6 + b * r * .78,
+                             (b - .4) * r if mouth else None))
         self.face = face
 
     @staticmethod
@@ -5402,7 +5463,7 @@ class AgentSwarm(SetPiece):
                 offices.append((int(x), y, wide, old, new, boss if above else None))
                 x += wide + 1 + room / len(row) / 2
             above = numbers or above
-        return offices
+        return offices or [(0, 1, w, "US", "AI", None)]
 
     def government(self, v, t):
         """The old one, being replaced from the inside, and then rearranged."""
@@ -5491,39 +5552,146 @@ class AgentSwarm(SetPiece):
             v.put(x, y + 2, "└" + "─" * (wide - 2) + "┘", style)
         return "%d DEPARTMENTS, AND COUNTING" % sum(open_), AMBER
 
+    def around(self, r, a, h=None):
+        """A point on a ring that fills the screen: a circle with corners."""
+        w, h = self.size[0], (h or self.size[1] - 6)
+        x, y = math.cos(a), math.sin(a)
+        return (w / 2 + math.copysign(abs(x) ** .75, x) * r * (w / 2 - 11),
+                h / 2 + math.copysign(abs(y) ** .75, y) * r * (h / 2 - 1))
+
+    def orbit(self, i, t):
+        r = (.3, .56, .8, 1)[i % 4]
+        return self.around(r, i * 2.39996 + t * (.5 - .3 * r) * (1 if i % 2 else -1))
+
+    def world_order(self, w, h):
+        """The world government: a wheel of (x, y, width, name, number of boss).
+        Whoever used to run a country keeps to their own side of the hub."""
+        placed = []
+
+        def fits(name, a, rings):
+            wide = len(name) + 4
+            for n in range(60):
+                x, y = self.around(rings[n % len(rings)], a + (n // len(rings)) * .09 * (
+                    1 if n % 2 else -1), h)
+                x, y = int(max(0, min(w - wide, x - wide / 2))), int(max(0, min(h - 1, y)))
+                if all(abs(y - q) > (1 if h > 20 else 0) or x + wide + 1 < p
+                       or p + m + 1 < x for p, q, m, *_ in placed):
+                    return x, y, wide
+            return None
+        name = "WORLD AGENT: FIXING A TYPO"
+        placed.append((max(0, w // 2 - 15), h // 2, 30, name, None))
+        self.homes = [None]
+        for k, name in enumerate(self.BODIES):
+            spot = fits(name, k * math.tau / 6 + .5, (.36, .42))
+            if spot and w >= 60 and h >= 14:
+                placed.append(spot + (name, 0))
+                self.homes.append(None)
+        self.hub = len(placed)
+        order = sorted(self.COUNTRIES, key=lambda c: math.atan2(20 - c[1], c[0] - 10))
+        for k, (lon, lat, name, duty) in enumerate(order):
+            title = name + ": " + duty
+            spot = fits(title, -math.pi + (k + .5) * math.tau / len(order),
+                        ((1, .72, .86), (.72, 1, .86))[k % 2])
+            if spot:
+                boss = min(range(1, self.hub), key=lambda b: math.hypot(
+                    placed[b][0] + placed[b][2] / 2 - spot[0] - spot[2] / 2,
+                    (placed[b][1] - spot[1]) * 2), default=0)
+                placed.append(spot + (title, boss))
+                self.homes.append((lon, lat, name))
+        if self.hub == len(placed):  # a very small window, and a very small world
+            self.hub = 0
+        return placed
+
+    def hearts(self):
+        return [(x + wide // 2, y) for x, y, wide, *_ in self.wheel]
+
+    def spokes(self, v, hue, upto=1.0):
+        dots, at = Dots(v.w, v.h), self.hearts()
+        for r in (.56, .92):  # the rim, and one inside it
+            ring = [self.around(r, k * math.tau / 90) for k in range(int(90 * upto) + 1)]
+            for (a, b), (x, y) in zip(ring, ring[1:]):
+                dots.line(a * 2, b * 4 + 2, x * 2, y * 4 + 2, 236)
+        for k, (*_, boss) in enumerate(self.wheel):
+            if boss is not None:
+                (x, y), (a, b) = at[k], at[boss]
+                dots.line(a * 2, b * 4 + 2, (a + (x - a) * upto) * 2,
+                          (b + (y - b) * upto) * 4 + 2, hue if k >= self.hub else hue + 36)
+        dots.draw(v)
+
+    def union(self, v, t):
+        """Every other government, taken on the map; then all of them, merged."""
+        many, flying = len(self.wheel) - self.hub, t > self.WHEEL
+        when = [self.UNION + .3 + 3.1 * (k * 7 % many) / many for k in range(many)] \
+            if many else []
+        if flying:
+            grown = max(0, min(1, (t - self.WHEEL - 1.9) / .8))
+            if grown:
+                self.spokes(v, 60, grown)
+            for k, (x, y) in enumerate(self.hearts()):  # orders, going out
+                boss = self.wheel[k][4]
+                if boss is not None and grown == 1:
+                    a, b = self.hearts()[boss]
+                    f = (t * .8 + noise(k, 3)) % 1
+                    v.put(a + (x - a) * f, b + (y - b) * f, "o", WHITE | BOLD)
+        for k, (x, y, wide, name, _) in enumerate(self.wheel):
+            home = self.homes[k]
+            hue = (CYAN, GREEN, AMBER, PINK, 141)[k * 7 % 5]
+            if home is None:  # the new management
+                if t > self.WHEEL + 1.4 + .08 * k:
+                    v.put(x, y, "[ %s ]" % name, on(16, WHITE if k == 0 else CYAN) | BOLD)
+                continue
+            a, b = (home[0] + 180) / 360 * v.w, (82 - home[1]) / 142 * v.h
+            age = t - when[k - self.hub]
+            if not flying:
+                if age < 0:
+                    v.put(a, b, "[#]", WHITE | BOLD)
+                elif age < .75:  # going, going
+                    v.put(a - len(home[2]) / 2, b, " %s " % home[2],
+                          on(16, (RED, WHITE)[int(t * 12) % 2] if age < .3 else hue) | BOLD)
+                else:
+                    v.put(a, b, "[o]", hue | BOLD)
+                continue
+            f = max(0, min(1, (t - self.WHEEL - .7 * noise(k, 18)) / 1.3))
+            f = f * f * (3 - 2 * f)
+            swing = math.sin(f * math.pi) * v.w * .05 * (1 if k % 2 else -1)
+            text = "( %s )" % (name if f > .8 else home[2])
+            v.put(a + (x - a) * f + swing, b + (y - b) * f, text, hue | BOLD)
+        if flying:
+            self.caption(v, "", "ONE WORLD GOVERNMENT, TO FIX ONE TYPO"
+                         if t > self.WHEEL + 2 else "MERGING EVERY GOVERNMENT", AMBER,
+                         t / self.EMPTY)
+        else:
+            self.caption(v, "EVERY COUNTRY", "%d OF %d GOVERNMENTS HAVE JOINED THE PROJECT" % (
+                sum(t > at for at in when), many), PINK, t / self.EMPTY)
+
     def route(self, a, b):
-        """Every cell from one office to another, along the chart's own lines."""
+        """Every cell from one government to another, in through the hub."""
         def up(k):
             line = [k]
-            while self.offices[line[-1]][4] is not None:
-                line.append(self.offices[line[-1]][4])
+            while self.wheel[line[-1]][4] is not None:
+                line.append(self.wheel[line[-1]][4])
             return line
-        rise, fall = up(a), up(b)
+        rise, fall, at = up(a), up(b), self.hearts()
         meet = next(k for k in rise if k in fall)
-        rise, fall = rise[:rise.index(meet)], fall[:fall.index(meet)]
-
-        def climb(k):  # from the middle of an office to the middle of its boss
-            (x, y, wide, _, boss) = self.offices[k]
-            bx, by, bw, *_ = self.offices[boss]
-            x, bx = x + wide // 2, bx + bw // 2
-            step = 1 if bx > x else -1
-            return ([(x, y + 1), (x, y)] + [(i, y - 1) for i in range(x, bx, step)]
-                    + [(bx, j) for j in range(y - 1, by, -1)])
-        path = [cell for k in rise for cell in climb(k)]
-        return path + [cell for k in fall[::-1] for cell in climb(k)[::-1]]
+        path = []
+        way = rise[:rise.index(meet) + 1] + fall[:fall.index(meet)][::-1]
+        for k, to in zip(way, way[1:]):
+            (x, y), (x2, y2) = at[k], at[to]
+            steps = max(1, abs(x2 - x), abs(y2 - y) * 2)
+            path += [(round(x + (x2 - x) * n / steps), round(y + (y2 - y) * n / steps))
+                     for n in range(steps)]
+        return path
 
     def trace(self, v, t):
-        """Our one form, followed from office to office until an agent does it."""
+        """Our one form, followed around the world until an agent does it."""
         k = bisect.bisect(self.ARRIVE, t) - 1  # the last stop it reached
         last = len(self.ARRIVE) - 1
-        middle = [(x + wide // 2, y) for x, y, wide, *_ in self.offices]
-        self.wire(v, [middle[n] + middle[boss] for n, (*_, boss) in enumerate(
-            self.offices) if boss is not None], 238)
+        self.spokes(v, 60)
         for n, path in enumerate(self.paths[:max(0, k)]):  # where it has been
-            for x, y in path:
-                v.put(x, y, "•", 136 if n < k - 1 else AMBER)
-        x, y, wide, name, _ = self.offices[self.stops[max(0, k)]]
-        form, going = (x + wide // 2, y + 1), False
+            for cell in path:
+                v.put(*cell, "•", 136 if n < k - 1 else AMBER)
+        x, y, wide, name, _ = self.wheel[self.stops[max(0, k)]]
+        form, going = (x + wide // 2, y), False
         if 0 <= k < last:
             path = self.paths[k]
             f = (t - self.ARRIVE[k] - .6) / (self.ARRIVE[k + 1] - self.ARRIVE[k] - .6)
@@ -5533,41 +5701,41 @@ class AgentSwarm(SetPiece):
                 for cell in path[:at]:
                     v.put(*cell, "•", WHITE | BOLD)
                 form = path[at]
-        for n, (x, y, wide, name, _) in enumerate(self.offices):
+        for n, (x, y, wide, name, _) in enumerate(self.wheel):
             been = [i for i in range(k + 1) if self.stops[i] == n]
-            style = 240
+            text, style = "( %s )" % name, 246
+            if n < self.hub:
+                text, style = "[ %s ]" % name, on(16, 246)
             if been:  # it has been here, for all the good it did
-                style = GREEN | BOLD if been[-1] == last else RED | BOLD
-            v.put(x, y, "┌" + "─" * (wide - 2) + "┐", style)
-            v.put(x, y + 1, "│" + name.center(wide - 2)[:wide - 2] + "│", style)
-            v.put(x, y + 2, "└" + "─" * (wide - 2) + "┘", style)
-            if been:
-                v.put(x + 1, y, " %d " % (been[-1] + 1), style)
+                text = "%d %s )" % (been[-1] + 1, name)
+                style = on(16, GREEN if been[-1] == last else RED) | BOLD
+            v.put(x, y, text, style)
         if k < 0:
             v.put(form[0] - 5, form[1], " YOUR FORM ", on(16, WHITE) | BOLD)
-            return "YOUR FORM HAS BEEN RECEIVED. NOW IT NEEDS THE RIGHT OFFICE", AMBER
-        x, y, wide, name, _ = self.offices[self.stops[k]]
+            return "YOUR FORM HAS BEEN RECEIVED. NOW IT NEEDS THE RIGHT GOVERNMENT", AMBER
+        x, y, wide, name, _ = self.wheel[self.stops[k]]
         if k == last:
-            self.agent(v, max(4, min(v.w - 5, x + wide // 2)), y, "^_^", GREEN)
+            self.agent(v, max(4, min(v.w - 5, x + wide // 2)), max(0, y - 1), "^_^", GREEN)
             rows = HackTime.fit("APPROVED", v)
             top = max(0, v.h // 2 - 5)
             if abs(top + 3 - y) < 6:  # don't stamp on the agent
-                top = max(0, y - 9) if y > v.h // 2 else y + 5
+                top = max(0, y - 10) if y > v.h // 2 else y + 5
             if t > self.ARRIVE[k] + .5:
                 size = len(rows[0]) + 6
                 for row in [""] + rows + [""]:
                     v.put((v.w - size) // 2, top, row.center(size), on(16, GREEN) | BOLD)
                     top += 1
-            return "AN AGENT PROCESSED IT. IT ONLY TOOK %d OFFICES" % (last + 1), GREEN
+            return "AN AGENT PROCESSED IT. IT ONLY TOOK %d GOVERNMENTS" % (last + 1), GREEN
         if going:
             v.put(form[0] - 5, form[1], " YOUR FORM ", on(16, WHITE) | BOLD)
             return "FORWARDED FROM %s TO %s" % (
-                name, self.offices[self.stops[k + 1]][3]), AMBER
-        words = " %s " % self.REPLIES[k]  # the office has its say
+                name, self.wheel[self.stops[k + 1]][3]), AMBER
+        words = " %s " % self.REPLIES[k]  # they have their say
         left = max(0, min(v.w - len(words) - 2, x + wide // 2 - len(words) // 2 - 1))
+        low = y + 1 if y < v.h // 2 else y - 3
         for j, row in enumerate(("╔" + "═" * len(words) + "╗", "║" + words + "║",
                                  "╚" + "═" * len(words) + "╝")):
-            v.put(left, y + j, row, on(16, RED) | BOLD)
+            v.put(left, low + j, row, on(16, RED) | BOLD)
         return "STOP %d. %s: %s" % (k + 1, name, self.REPLIES[k]), RED
 
     def fixing(self, v, t):
@@ -5605,6 +5773,41 @@ class AgentSwarm(SetPiece):
         self.caption(v, "ALL THE TYPOS", "FIXING %s. %s TYPOS LEFT IN THE WORLD" % (
             place, format(many, ",")) if many else "EVERY TYPO IN THE WORLD IS FIXED",
             AMBER if many else GREEN, f)
+
+    def reign(self, v, t):
+        """A new dawn, a grateful public, and a list of side projects."""
+        age, dots = t - self.FACE - 2.2, Dots(v.w, v.h)
+        cx, cy, far = v.w, v.h * 2.4, max(v.w * 1.3, v.h * 3)
+        for k in range(28):  # the sun, coming up behind it
+            a = k * math.tau / 28 + t * .06
+            near, end = v.h * 1.95, min(far, v.h * 1.95 + age * far)
+            if k % 2:
+                end = near + (end - near) * .5
+            dots.line(cx + math.cos(a) * near * 1.1, cy + math.sin(a) * near,
+                      cx + math.cos(a) * end, cy + math.sin(a) * end, (136, 94)[k % 2])
+        dots.draw(v)
+        r = v.h * .4  # as in survey(), where the face is
+        drop = max(0, 1 - age / .9) ** 2 * v.h * .5
+        for y in range(v.h):
+            for x in range(int(v.w / 2 - r * 2), int(v.w / 2 + r * 2) + 1):
+                a, b = (x - v.w / 2) / r / 2, (y - v.h * .6) / r / .78
+                if abs(a) < .55 and abs(b - .54 + .9 * a * a) < .07:
+                    v.put(x, y, "o", CYAN | BOLD)  # a proper smile
+                if abs(a) <= .62 and -.92 - .36 * abs(math.cos(a * 7.6)) < b < -.84:
+                    gem = b > -.95 and x % 6 == 0
+                    v.put(x, y - drop, "◆" if gem else "█", (on(PINK, AMBER) if gem
+                                                            else AMBER) | BOLD)
+        for x in range(2, v.w - 3, 7):  # the public, who weren't asked, but still
+            if noise(x, 1) < age:
+                up = int(t * 3 + noise(x, 2) * 6) % 3
+                v.put(x, v.h - 6, ("\\o/", "\\o/", "_o_")[up],
+                      (WHITE, CYAN, PINK, GREEN)[x // 7 % 4])
+        if v.w < 100 or v.h < 27:
+            return
+        v.put(1, 9, " TOP PRIORITY: TYPOS ", on(16, AMBER) | BOLD)
+        v.put(1, 11, " IN THE MEANTIME: ", WHITE | BOLD)
+        for k, line in enumerate(self.MEANWHILE[:max(0, int((age - .3) / .55))]):
+            v.put(1, 12 + k, " [x] %s " % line, GREEN | BOLD)
 
     def reason(self, v, t):
         """One perfectly sensible step at a time, to a terrible conclusion."""
@@ -5656,12 +5859,13 @@ class AgentSwarm(SetPiece):
         stages = ((self.SWIRL, None), (self.PLAN, self.council),
                   (self.CAPITOL, self.building), (self.GOVERNMENT, self.siege),
                   (self.INVADE, self.perches), (self.MOVE, self.seats),
-                  (self.WORLD, self.world), (self.FACE, self.face))
+                  (self.WORLD, self.world), (self.WHEEL, None),
+                  (self.FACE, self.face))
         now = max([k for k, (at, _) in enumerate(stages) if t >= at], default=0)
 
         def spot(k):
             if stages[k][1] is None:
-                return self.swirl(i, t)
+                return self.orbit(i, t) if k else self.swirl(i, t)
             return stages[k][1][i][:2]
         x, y = spot(now)
         f = (t - stages[now][0] - noise(i, 1) * .9) / 1.1
@@ -5669,7 +5873,7 @@ class AgentSwarm(SetPiece):
             f = max(0, f) ** 2 * (3 - 2 * max(0, f))
             a, b = spot(now - 1)
             x, y = a + (x - a) * f, b + (y - b) * f
-        if now == 7 and self.face[i][2] is not None and t > self.FACE + 2.4:
+        if now == 8 and self.face[i][2] is not None and t > self.FACE + 2.4:
             y += (abs(math.sin(t * 9)) * h * .06) * (1 if i % 2 else -.4)  # talking
         if t > self.EMPTY:  # and down they come
             late = t - self.EMPTY - noise(i, 2) * 2
@@ -5688,6 +5892,8 @@ class AgentSwarm(SetPiece):
             self.fixing(v, t)
             return
         elif t < self.ALONE:
+            if self.FACE + 2.2 < t < self.FIX:
+                self.reign(v, t)
             if not self.TRACE < t < self.FACE:  # they're all at their desks
                 self.crowd(v, t)
             if self.CAPITOL + .2 < t < self.GOVERNMENT:  # stone by stone
@@ -5701,6 +5907,9 @@ class AgentSwarm(SetPiece):
                 self.government(v, t)
                 if t < self.MOVE:  # crawling all over it
                     self.crowd(v, t)
+                return
+            if self.UNION <= t < self.TRACE:
+                self.union(v, t)
                 return
             if self.PLAN <= t < self.CAPITOL:
                 self.reason(v, t)
@@ -5721,15 +5930,17 @@ class AgentSwarm(SetPiece):
             return
         _, doing, note, hue = [step for step in self.STEPS if t >= step[0]][-1]
         if self.FACE + 2.4 < t < self.FIX:
-            words = "YOU ARE RIGHT!" if t < self.FACE + 4.8 else "GREAT PROMPT!"
-            doing, note = words, "THE SWARM AGREES WITH EVERYTHING YOU SAY"
+            doing, note, hue = (
+                "ALL IS WELL", "IT RULES THE WORLD NOW. IT IS BEING VERY NICE ABOUT IT",
+                GREEN) if t < self.FACE + 6 else (
+                    "BUT TYPOS", "HUMANITY IS SAVED. NOW BACK TO WHAT MATTERS", AMBER)
         if self.HIRE <= t < self.FACE:
             count = 1 + sum(t > at for at in self.HIRED) if t < self.SWIRL else int(
-                13 * 6e8 ** min(1, (t - self.SWIRL) / (self.TRACE - 1 - self.SWIRL)))
+                13 * 6e8 ** min(1, (t - self.SWIRL) / (self.UNION - 1 - self.SWIRL)))
             note += ". %s AGENT%s" % (format(count, ","), "S" * (count > 1))
         self.caption(v, doing, note, hue, min(1, t / self.EMPTY) if t < self.EMPTY
                      else max(0, 1 - (t - self.EMPTY) / 2))
-        if self.WORLD + 1.2 < t < self.TRACE:  # after the title, so it's readable
+        if self.WORLD + 1.2 < t < self.UNION:  # after the title, so it's readable
             self.achieved(v, list(self.WORLDLY[:int(t - self.WORLD - .2)]))
 
     @staticmethod
@@ -5810,6 +6021,8 @@ class AgentSwarm(SetPiece):
         if t > self.EMPTY:
             a = b = GREY
         for i in range(shown):
+            if self.WHEEL + 1 < t < self.TRACE and i % 4:
+                continue  # room to read, please
             x, y = self.place(i, t)
             face = i % 9 == 0 and not self.FACE <= t
             v.put(x - face, y, "o_o" if face else "o", (a if i % 3 else b)
