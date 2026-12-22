@@ -1,89 +1,132 @@
-# hollywoo
+# HOLLYWOO
 
-Makes your terminal look like a hacker's in a bad movie. It takes over the
-window, splits it into panels, and fills them with real command output and
-total nonsense. Inspired by the original
-[hollywood](https://github.com/dustinkirkland/hollywood); shares no code with it.
+**Look extremely busy hacking the mainframe.**
+
+You know the scene. Someone in a dark room types for four seconds, says "I'm
+in", and every screen in the building turns green. Hollywoo is that, in your
+terminal, forever.
+
+It fills the window with panels of real command output and complete nonsense,
+adds a synth soundtrack, and occasionally asks if you're sure.
+
+Inspired by [hollywood](https://github.com/dustinkirkland/hollywood), Dustin
+Kirkland's original and much-loved busy terminal. That one walked so this one could
+trip over the power cable. Hollywoo is a new take written from scratch, and shares no
+code with it.
+
+> **It flashes. A lot.** Fast motion and blinking are constant. Please skip this
+> one if you're sensitive to flashing.
+
+## Get in
 
 ```bash
 ./hollywoo
 ```
 
-It needs Python 3.8+ and a UTF-8, 256-colour terminal. There is nothing to
-install, not even tmux. To run it from anywhere, link it into a directory on
-your `PATH`.
+That's the whole installation. It's one Python file with no dependencies. You
+need Python 3.8+, macOS or Linux, and a UTF-8, 256-colour terminal. A big window
+and a straight face both help.
 
-| Key | Does |
-| --- | --- |
-| `q`, Esc, Ctrl-C | quit |
-| space | shuffle the panels |
-| `h` | hack something (asks first: arrows to choose, Enter to confirm, Esc to back out) |
-| `m` | next track, then music off |
-| up, down | music volume (starts at 50%) |
-| `s` | sound effects on or off |
+If it won't start, it may need permission first, like all good hackers:
 
-| Option | Does |
+```bash
+chmod +x hollywoo
+```
+
+## The controls
+
+| Key | What it does |
 | --- | --- |
-| `-p N` | number of panels (default: depends on window size) |
-| `-d SEC` | time between full rearrangements (default 45) |
-| `-s X` | speed multiplier |
-| `-t SEC` | quit by itself after this long |
-| `-g` | everything in green |
-| `--no-music` | start with the music off |
-| `--no-effects` | start with the sound effects off |
-| `-m` | start with both off |
+| `h` | Hack something. You will be asked to confirm. Think about what you're doing |
+| space | Shuffle the panels, as if you'd noticed something |
+| `m` | Next track, and eventually silence |
+| up, down | Music volume |
+| `s` | Sound effects on or off |
+| `q`, Esc, Ctrl-C | Leave before they trace you |
+
+## What's on the screens
+
+Radar. A spinning globe. A password being cracked one letter at a time. A reactor
+that is probably fine. A neural net. A self-destruct countdown that always stops
+with less than a second to go, because that's how those work.
+
+There's also a mine where somebody reads out possible Names of God for two cents
+each, and notifications you'll wish you hadn't read.
 
 ## Set pieces
 
-Press `h`, choose Yes, and hold on. You get one of the big full-screen set pieces,
-picked at random. None repeats until you have seen them all; then they are
-shuffled and start over. Backing out keeps the same one waiting.
+Press `h`, choose Yes, and hold on. There are seven, picked at random, and none
+repeats until you've seen them all.
 
-The Name mine panel and the set piece about saying a Name are a nod to
-[Unsong](https://unsongbook.com/), Scott Alexander's web serial.
+- **Hack time.** It goes about as well as you'd expect.
+- **Hijack a satellite.** Enhance. Enhance. Enhance.
+- **Hack the planet.** Then turn it off and on again.
+- **Go too deep.** The mainframe has layers. So does the ice.
+- **Upload a virus.** It has a sense of humour.
+- **Two hackers, one keyboard.** Twice the hands, twice the speed. This is science.
+- **Delegate.** Ask one AI agent to fix one typo. What could it possibly need?
 
-Once you have hacked time, the theoretical physics panel can appear, and other
-famous equations start going wrong in their own ways. Each breakthrough takes
-longer than the last.
+Hack time at least once, and theoretical physics becomes available. It isn't
+right, but it is available.
 
-## Sound
+## The soundtrack
 
-There are six original tracks. It opens with Overclocked and loops it until you
-press `m`; the bottom bar shows which one is playing. The script generates them itself, so there is nothing to license.
+Six original tracks, generated from scratch by the script. There are no audio files
+in here, just maths with an attitude.
 
-- **Overclocked**: one enormous digital guitar, and then the drums
+- **Overclocked**: one enormous digital guitar, and then somebody finds the drums
 - **Hack Time**: soaring synthwave
-- **Heavy Machinery**: fast, industrial, distorted and low
-- **Midnight Upload**: dark and driving
-- **Zero Day**: pounding acid techno at 150 BPM
-- **Kernel Panic**: frantic drum and bass at 174 BPM
+- **Heavy Machinery**: low, distorted, and in need of a safety inspection
+- **Midnight Upload**: it's at 99% and the guards are coming back
+- **Zero Day**: acid techno at 150 BPM
+- **Kernel Panic**: drum and bass at 174 BPM
 
-The first run takes a few seconds to render them into
-`~/.cache/hollywoo`. The original hollywood once used the Mission: Impossible
-theme, which is under copyright, so it isn't used here.
+A track loops until you press `m`. Panels make noises too, politely, one at a time:
+the one with the thick bright border has the floor.
 
-Every panel has sounds that follow its motion: the radar pings as the sweep hits
-a target, the root shell bleeps as it types. Only one panel is heard at a time,
-for five to eight seconds, and it gets a thick bright border and a little level
-meter in its title.
+The first run spends a few seconds composing everything into `~/.cache/hollywoo`.
+You can delete that folder whenever you like and it will be made again. Sound plays
+through `afplay` on macOS, or `pw-play`, `paplay`, `aplay` or `ffplay` on Linux.
 
-Playback uses `afplay` on macOS, or `pw-play`, `paplay`, `aplay` or `ffplay` on
-Linux. With none of those there is no music, and sound effects fall back to
-the terminal bell.
+## Options for the discerning hacker
 
-## Good to know
+| Option | What it does |
+| --- | --- |
+| `-g` | Everything in green, like it's 1983 |
+| `-p N` | Number of panels |
+| `-d SEC` | Time between full rearrangements (default 45) |
+| `-s X` | Speed multiplier |
+| `-t SEC` | Quit by itself, for a dramatic exit |
+| `--fps FPS` | Frames per second (default 24) |
+| `--no-music` | Start without music |
+| `--no-effects` | Start without sound effects |
+| `-m` | Start silent, for open-plan offices |
 
-- **It flashes a lot.** The big blinking parts blink twice a second, but fast
-  motion is constant. Avoid it if you are sensitive to flashing.
-- **Some panels are real.** They run read-only commands such as `ps`, `top`,
-  `netstat`, `find` and `otool`, so your process names and network connections
-  can appear on screen. Keep that in mind when sharing your screen.
-- The generated RSA keys are throwaways and are never saved.
+## Is it actually hacking anything?
 
-## Adding panels
+No. But **some panels are real**. They run ordinary read-only commands such as `ps`,
+`top`, `netstat` and `find`, so your process names and network connections can show
+up on screen. Remember that before you share your screen or film yourself
+looking cool.
 
-For a real command, add a line to `command_catalogue()`. For a fake one,
-subclass `Panel`, implement `draw(view)`, and add it to `FAKES`. For a set piece,
-subclass `SetPiece` and add it to `PIECES`.
-To give it sound, set `bed` to a name from `BEDS`, or call `say()` or `voice()`
-with a name from `SAYS` when something moves.
+The RSA keys are real too, for about a second. They're never saved.
+
+## Add your own nonsense
+
+- **A real command:** add a line to `command_catalogue()`.
+- **A fake panel:** subclass `Panel`, implement `draw(view)`, and add it to `FAKES`.
+- **A set piece:** subclass `SetPiece` and add it to `PIECES`.
+- **A noise:** set `bed` to a name from `BEDS`, or call `say()` with one from `SAYS`.
+
+## Credits
+
+- [hollywood](https://github.com/dustinkirkland/hollywood), for the whole idea.
+- The Name mine is a fond nod to [Unsong](https://unsongbook.com/), Scott Alexander's
+  web serial.
+- Built with [Claude Code](https://claude.com/claude-code), which would like to
+  stress that it was only asked to fix a typo.
+
+## License
+
+[CC0 1.0](LICENSE): public domain, as far as the law allows. Copy it, change it, sell it,
+put it on the big screen behind the villain. You don't have to ask or give credit.
