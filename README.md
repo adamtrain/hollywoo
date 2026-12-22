@@ -20,6 +20,8 @@ code with it.
 ## Get in
 
 ```bash
+git clone https://github.com/adamtrain/hollywoo.git
+cd hollywoo
 ./hollywoo
 ```
 
