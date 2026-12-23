@@ -61,7 +61,7 @@ each, and notifications you'll wish you hadn't read.
 
 ## Set pieces
 
-Press `h`, choose Yes, and hold on. There are seven, picked at random, and none
+Press `h`, choose Yes, and hold on. There are eight, picked at random, and none
 repeats until you've seen them all.
 
 - **Hack time.** It goes about as well as you'd expect.
@@ -71,6 +71,7 @@ repeats until you've seen them all.
 - **Upload a virus.** It has a sense of humour.
 - **Two hackers, one keyboard.** Twice the hands, twice the speed. This is science.
 - **Delegate.** Ask one AI agent to fix one typo. What could it possibly need?
+- **Deliver a pizza.** Hackers have day jobs too. Yours is with the mob.
 
 Hack time at least once, and theoretical physics becomes available. It isn't
 right, but it is available.
@@ -129,6 +130,7 @@ The RSA keys are real too, for about a second. They're never saved.
 - [hollywood](https://github.com/dustinkirkland/hollywood), for the whole idea.
 - The Name mine is a fond nod to [Unsong](https://unsongbook.com/), Scott Alexander's
   web serial.
+- The pizza run is a nod to the opening of Neal Stephenson's *Snow Crash*.
 - Built with [Claude Code](https://claude.com/claude-code), which would like to
   stress that it was only asked to fix a typo.
 

@@ -2920,6 +2920,87 @@ def agents():
         p.EMPTY, lambda t: 46 + .9 * t, .12, 1.2, 1.5)])
 
 
+def pizza():
+    p, events = PizzaRun, []
+    ring = lambda at, low: [(at + k * .3, stepped(.22, lambda n: low * (1, 1.33)[n % 2],
+                                                  .04, .4), .6) for k in (0, 1, 3, 4)]
+    events += ring(.6, 196)
+    events += [(p.BACK, stepped(2.4, lambda n: 170 * .965 ** n, .07, .4), .5),  # stepping back
+               (p.BACK, reese(26, 2.6, .2), .6)]
+    for k in range(6):  # running out, while the chair goes round
+        events.append((p.LEAVE + .9 + k * .28, hard_kick(), .7 - .09 * k))
+    events.append((p.LEAVE + .9, scatter(3, [(k * .15 * 1.12 ** k, grit(150 - 6 * k, .07))
+                                            for k in range(11)]), .5))
+    events += [(p.BRIEF, chord_hit((26, 33, 38), 1.4, .3), .8), (p.BRIEF, hard_kick(), .8)]
+    for k in range(len(p.ORDER)):
+        events.append((p.BRIEF + .7 + .5 * (k + 1), stab(131 - 4 * k, .14, .5), .6))
+    fire = stream(p.DRIVE - p.LATE, 110, 24, 70, 170, 4)
+    events += [(p.LATE, fire, .5), (p.LATE, reese(24, 1.6, .5), .8),
+               (p.LATE + 1.4, hard_kick(), .9)]
+    for k in range(4):
+        events.append((p.LATE + 1.4 + k * .45, stab(147, .12, .6), .6))
+    # The engine: up through the gears, off for the border, and on again.
+    for start, secs, low in ((p.DRIVE, 3, 48), (p.DRIVE + 3, 3, 54), (p.DRIVE + 6, 4, 60),
+                             (p.BORDER + 4.1, .9, 48), (p.SURFER, 4.5, 58),
+                             (p.SHORTCUT, 2.5, 62), (p.SHORTCUT + 2.5, 2.5, 68)):
+        events.append((start, stepped(secs, lambda n, low=low, secs=secs: low * (
+            1 + .7 * min(1, n * .06 / secs)) * (1, 1.02)[n % 2], .06, .3), .7))
+    for k in range(9):  # signs going by
+        events.append((p.DRIVE + .7 + k * 1.05, stepped(.4, lambda n, k=k: (
+            230 - 9 * k) * .9 ** n, .04, .4), .5))
+    events += [(p.LIGHTS, stepped(.8, lambda n: 131 * 1.12 ** n, .08, .5), .7),
+               (p.LIGHTS + .8, chord_hit((38, 45, 50), .7, .5), .6)]
+    for k in range(9):  # everybody else finding out
+        at, low = p.LIGHTS + .5 + k * .5, (156, 185, 139)[k % 3]
+        events.append((at, stepped(.3, lambda n, low=low: low, .1, .6), .6)
+                      if k % 4 != 1 else (at, scatter(.4, [(0, hard_snare()),
+                                                           (0, grit(80, .3))]), .7))
+    events += [(p.BORDER, stepped(1.1, lambda n: 190 * .93 ** n, .05, .5), .7),  # brakes
+               (p.BORDER + 1.1, hard_kick(), .8)]
+    for k in range(4):  # stamp, stamp, stamp, granted
+        events += [(p.BORDER + 1.4 + k * .55, hard_kick(), .6),
+                   (p.BORDER + 1.4 + k * .55, stab((123, 123, 123, 196)[k], .2, .6), .7)]
+    events += [(p.BORDER + 3.6, stepped(.5, lambda n: 98 * 1.1 ** n, .06, .4), .6),
+               (p.SURFER, scatter(.4, [(0, stab(220, .2, .7)), (.1, grit(110, .2))]), .9)]
+    for k in range(6):  # wheels, leaning one way and then the other
+        events.append((p.SURFER + .4 + .7 * k, stepped(.6, lambda n, k=k: (
+            140 + 25 * (k % 2)) * (1.03, .97)[k % 2] ** n, .05, .5), .4))
+    for k in range(8):  # through a fence. And another
+        events += [(p.SHORTCUT + .35 + k * .58, hard_snare(k + 1), .7),
+                   (p.SHORTCUT + .35 + k * .58, grit(120 - 7 * k, .2), .7)]
+    # In the air everything goes slow and quiet.
+    events += [(p.JUMP, stepped(4.3, lambda n: 98 + 70 * math.sin(math.pi * n / 36), .12,
+                                .25), .6), (p.JUMP, reese(26, 4.3, .12), .5),
+               (p.JUMP + 4.4, hard_kick(), 1), (p.JUMP + 4.4, reese(24, 1, .5), .9)]
+    t, gap = p.DOOR + .1, .4
+    while t < p.RING - .1:  # the last seconds
+        events.append((t, stab(110, .08, .6), .7))
+        t, gap = t + gap, max(.1, gap * .86)
+    events += [(p.RING, bell(hz(57), .5, 5), .9), (p.RING + .35, bell(hz(53), .9, 4), .9)]
+    events += victory(p.RING + 1)
+    for k in range(2):  # two stars
+        events.append((p.REVIEW + .2 + k * .3, stab(165 - 20 * k, .25, .6), .8))
+    events.append((p.REVIEW + 1, stepped(1.6, lambda n: 131 * .97 ** n, .1, .3), .6))
+    beat = p.HOME - p.FAMILY - .4  # rotor blades, closing in
+    events.append((p.FAMILY, [x * min(1, i / RATE / 2, (beat - i / RATE) / 1.5)
+                             for i, x in enumerate(scatter(beat, [
+                                 (k * .105, grit((62, 70)[k % 2], .075))
+                                 for k in range(int(beat / .105))]))], .8))
+    events += [(p.FAMILY, reese(24, 2.4, .5), .9), (p.FAMILY, chord_hit((26, 32, 38), 1.6, .4),
+                                                    .7)]
+    for k in range(5):  # stars three to seven
+        events.append((p.STARS - .5 + .4 * (k + 1), stab(147 * 2 ** (k / 6), .25, .5), .8))
+    events += [(p.STARS + 1.7, chord_hit((38, 45, 50, 54), 1.4, .4), .7)]
+    for k in range(6):  # trudging home
+        events.append((p.HOME + .3 + k * .5, hard_kick(), .3 + .05 * k))
+    events += [(p.SIT - 1.1, grit(80, .3), .7),
+               (p.SIT, stepped(2.4, lambda n: 80 * 1.03 ** n, .07, .4), .5)]
+    events += ring(p.AGAIN + .6, 196)[:2]
+    events.append((p.IGNORE, stab(98, .3, .6), .8))
+    return staged(p.END - .3, events, [x * .22 for x in drone(
+        p.SIT, lambda t: 43 + 4 * noise(t // 5), .12, 1.2, 1.5)])
+
+
 EFFECTS = {
     "klaxon": lambda: klaxon(Klaxon.SHORT),
     "klaxon-long": lambda: klaxon(Klaxon.LONG),
@@ -2939,6 +3020,7 @@ EFFECTS = {
     "lost": lost,
     "infection": infection,
     "agents": agents,
+    "pizza": pizza,
     "open": lambda: ajar((147, 220)),
     "close": lambda: ajar((196, 131)),
 }
@@ -3258,7 +3340,7 @@ class Sound:
 
     def __init__(self, music, effects):
         cache = os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache")
-        self.dir = os.path.join(cache, "hollywoo", "36")  # bump if sounds change
+        self.dir = os.path.join(cache, "hollywoo", "37")  # bump if sounds change
         self.player = next((p for p in self.PLAYERS if shutil.which(p[0])), None)
         self.music, self.effects = music, effects  # what the user wants
         self.broken = not self.player  # whether music can play at all
@@ -5999,8 +6081,676 @@ class AgentSwarm(SetPiece):
                   | (BOLD if i % 2 else 0))
 
 
+class PizzaRun(SetPiece):
+    """One pizza, thirty minutes, and a family that keeps its promises.
+
+    A nod to the opening of Neal Stephenson's Snow Crash.
+    """
+    BACK, LEAVE, BRIEF, LATE = 3.0, 6.5, 10.5, 16.0
+    DRIVE, LIGHTS, BORDER, SURFER = 20.5, 25.5, 30.5, 35.5
+    SHORTCUT, JUMP, DOOR, REVIEW = 40.0, 45.0, 49.5, 54.0
+    FAMILY, STARS, HOME, SIT = 58.5, 63.0, 67.5, 71.5
+    AGAIN, IGNORE = 75.0, 78.0
+    RING = DOOR + 2.2  # when the bell goes, just in time
+    SOUND, END, CALM = "pizza", 79.5, JUMP
+    WATCHES = True  # it's your own terminal that you're walking away from
+    ASK = "YOU ARE ABOUT", "TO DELIVER"
+    # What the clock says when: the oven has already eaten most of it.
+    CLOCK = ((0, 0), (LATE, 0), (LATE + 1.6, 1231), (DRIVE, 1240), (LIGHTS, 1390),
+             (BORDER, 1500), (SURFER, 1610), (SHORTCUT, 1700), (JUMP, 1784),
+             (DOOR, 1789), (RING, 1799.6))
+    # From, big words, small words, colour.
+    SCENES = (
+        (0, "", "INCOMING CALL. YOU ALSO HAVE A DAY JOB", AMBER),
+        (BACK, "DUTY CALLS", "BY DAY, A HACKER. ALSO BY DAY, PIZZA DELIVERY FOR THE MOB", CYAN),
+        (LEAVE, "BACK SOON", "STEPPING AWAY FROM THE TERMINAL. NOBODY TOUCH ANYTHING", CYAN),
+        (BRIEF, "THE ORDER", "THE MOB GUARANTEES IT IN 30 MINUTES. YOU ARE THE GUARANTEE", AMBER),
+        (LATE, "ALREADY LATE", "THE OVEN CAUGHT FIRE. THE CLOCK DIDN'T STOP", RED),
+        (DRIVE, "DRIVING", "THE SPEED LIMIT IS FOR PEOPLE DELIVERING SALAD", CYAN),
+        (LIGHTS, "ALL GREEN", "EVERY TRAFFIC LIGHT IS HACKED. EVERY DIRECTION IS GREEN", GREEN),
+        (BORDER, "THE BORDER", "THIS SUBURB BECAME A COUNTRY ON TUESDAY", PINK),
+        (SURFER, "HITCHHIKER", "A COURIER ON A SKATEBOARD IS USING YOU AS A BUS", CYAN),
+        (SHORTCUT, "A SHORTCUT", "THROUGH SEVEN GARDENS AND ONE WEDDING", GREEN),
+        (JUMP, "A POOL", "THE POOL WAS NOT ON THE MAP", BLUE),
+        (DOOR, "THE DOOR", "PLEASE BE HOME. PLEASE BE HOME", RED),
+        (RING, "DELIVERED", "WITH 0.4 SECONDS TO SPARE. NOBODY HAS TO CHANGE THEIR NAME", GREEN),
+        (REVIEW, "TWO STARS", "THE CUSTOMER HAS LEFT A REVIEW. THE CUSTOMER IS VERY BRAVE", AMBER),
+        (FAMILY, "UH OH", "THE MOB WOULD LIKE TO DISCUSS THE REVIEW", RED),
+        (STARS, "SEVEN STARS", "OUT OF FIVE. A FAIR AND HONEST REVIEW", GREEN),
+        (HOME, "HOME AGAIN", "YOU EARNED $1. THE CAR WILL COST $9,000", CYAN),
+        (SIT, "", "NOW, WHERE WERE WE?", GREEN))
+    DONE = ((LATE + 1.6, "PIZZA SAVED FROM FIRE"), (LIGHTS, "11 LAWS BROKEN"),
+            (BORDER, "TRAFFIC LIGHTS LIBERATED"), (SURFER, "VISA GRANTED TO A PIZZA"),
+            (SHORTCUT, "PASSENGER ACQUIRED"), (JUMP, "WEDDING IMPROVED"))
+    SIGNS = ("DRIVE-THRU LAWYER", "PAWN YOUR PAWNSHOP", "NUKE N' SERVE", "BANK (NOW ALSO TACOS)",
+             "DISCOUNT PASSPORTS", "LAST EXIT BEFORE NEXT EXIT", "RENT-A-SHERIFF",
+             "CHURCH OF SAVINGS", "EMBASSY AND CAR WASH", "24-HOUR DENTIST. NO QUESTIONS",
+             "MICRO-NATION, 3 BED 2 BATH", "TOLL AHEAD: ONE KIDNEY", "FREEDOM (WITH FRIES)")
+    ORDER = ("CARGO ........ 1 PEPPERONI", "SIZE ......... LARGE", "DEADLINE ..... 30:00",
+             "PLAN B ....... NONE", "IF LATE ...... THE BOSS SAYS SORRY",
+             "               IN PERSON", "               AND THEN SEES YOU")
+    VISA = ("PURPOSE OF VISIT ... PEPPERONI", "LENGTH OF STAY ..... 40 SECONDS",
+            "ANYTHING TO DECLARE  EXTRA CHEESE", "VISA ............... GRANTED")
+    GADGETS = ("PIZZA|# DEGREES|STILL HOT", "SPEED|1# MPH|[~", "CHEESE|SLIDING LEFT",
+               "BOX ANGLE|# DEGREES|TOO MANY", "HONKS RECEIVED|#")
+    GARDEN = (("_/)/)_", " (o.o)", " /   \\"), ("  ,_ ", " (o >", "  || ", "  ^^ "),
+              ("+--+--+--+", "|  |  |  |", "+--+--+--+"), (" /\\ ", "(o_o)", "/|_|\\"),
+              ("-o--o--o-", " U  W  U "), (" .-~~-. ", "( BUSH )", " '-..-' "))
+    CAKE = ("   \\o/ o/  ", "    __|__  ", "   |_____| ", "  |_______|", " |_________|")
+    CAR = ("      ______      ", "  ___/__|__ \\_____ ", " |  _   MOB  _    |",
+           " '-(o)------(o)---'")
+    FLOATER = ("  o/  <- THE NEIGHBOUR", "=(__)=")
+    COPTER = ("-----+-----", "  __|__    ", " /  o_o\\==*", " \\_____/   ")
+
+    def __init__(self, screen):
+        super().__init__()
+        self.screen = screen  # rows of what was showing when it began
+        self.next_pop = self.DRIVE + 1
+
+    def clock(self):
+        last = self.CLOCK[0]
+        for point in self.CLOCK:
+            if self.t < point[0]:
+                f = (self.t - last[0]) / (point[0] - last[0])
+                return last[1] + (point[1] - last[1]) * f
+            last = point
+        return last[1]
+
+    def draw(self, c):
+        v, t = View(c, 0, 0, c.w, c.h - 1), self.t
+        if v.h < 1:
+            return
+        scene = max(i for i, s in enumerate(self.SCENES) if t >= s[0])
+        began, doing, note, hue = self.SCENES[scene]
+        picture = (self.room, self.room, self.room, self.order, self.late, self.drive, self.drive, self.border, self.surfer,
+                   self.shortcut, self.jump, self.door, self.door, self.review, self.review,
+                   self.review, self.room, self.room)[scene]
+        picture(v, t - began)
+        if self.LATE <= t < self.REVIEW:
+            self.timer(v)
+        if self.LATE <= t < self.DOOR:  # below the title, so nothing's covered
+            under = View(c, 0, 6, v.w, v.h - 6)
+            self.gadgets(under)
+            self.achieved(under, [line for at, line in self.DONE if t >= at])
+        self.caption(v, doing, note, hue, self.clock() / 1800
+                     if self.BRIEF <= t < self.REVIEW else None)
+
+    def timer(self, v):
+        """The clock on the dashboard. The bar under it is the same promise."""
+        now = self.clock()
+        text = "%02d:%02d" % (now // 60, now % 60)
+        hue = RED if now > 1700 else AMBER
+        if v.w < 60 or v.h < 28:
+            HackTime.centre(v, v.h - 5, [text + " OF 30:00"], hue | BOLD)
+            return
+        rows = big(text)
+        wide = len(rows[0]) + 6
+        x, y = (v.w - wide) // 2, v.h - 11
+        v.put(x, y - 1, "▄" * wide, 238)
+        for i, row in enumerate(rows):
+            v.put(x, y + i, "█  " + " " * (wide - 6) + "  █", 238)
+            v.put(x + 3, y + i, row, hue | BOLD)
+        v.put(x, y + 5, "▀" * wide, 238)
+
+    @staticmethod
+    def art(v, x, y, rows, hue):
+        """A drawing that hides what's behind it, but not around it."""
+        for i, row in enumerate(rows):
+            lead = len(row) - len(row.lstrip())
+            v.put(x + lead, y + i, row.strip(), hue)
+
+    def pizza(self, v, cx, cy, r, turn, slices=8):
+        """Seen from above. r is in rows."""
+        for y in range(int(cy - r), int(cy + r) + 1):
+            for x in range(int(cx - 2 * r), int(cx + 2 * r) + 1):
+                a, b = (x - cx) / 2 / r, (y - cy) / r
+                d = math.hypot(a, b)
+                if d > 1:
+                    continue
+                angle = (math.atan2(b, a) - turn) % math.tau
+                part = angle / math.tau * slices
+                if d > .87:
+                    v.put(x, y, "█", 136)
+                elif abs(part % 1 - .5) > .5 - .05 / max(d, .06):
+                    v.put(x, y, "·", 94)
+                else:
+                    near = min(math.hypot(d * math.cos(angle) - .58 * math.cos(q),
+                                          d * math.sin(angle) - .58 * math.sin(q))
+                               for q in [(k + .5) * math.tau / slices for k in
+                                         (int(part), int(part) + 1, int(part) - 1)])
+                    if near < .13:
+                        v.put(x, y, "●" if r < 6 else "█", RED)
+                    else:
+                        v.put(x, y, "▒", AMBER if noise(x - cx, y - cy, 4) < .8 else 221)
+
+    def order(self, v, age):
+        """A military briefing, about a pizza."""
+        cy, r = v.h * .54, min(v.h * .27, v.w * .15) * min(1, .2 + age)
+        cx = v.w * (.3 if v.w >= 90 else .5)
+        dots = Dots(v.w, v.h)
+        for ring in (1.18, 1.36):
+            for k in range(90):
+                a = k * math.tau / 90 + age * (.3 if ring < 1.3 else -.2)
+                if k % 9 < 6:
+                    dots.dot((cx + 2 * r * ring * math.cos(a)) * 2,
+                             (cy + r * ring * math.sin(a)) * 4, CYAN)
+        dots.draw(v)
+        self.pizza(v, cx, cy, r, age * .35)
+        if v.w < 90:
+            return
+        x, y = int(v.w * .56), int(v.h * .54) - 5
+        v.put(x, y, " TOP SECRET: OPERATION PEPPERONI ", on(16, AMBER) | BOLD)
+        for k, line in enumerate(self.ORDER[:max(0, int((age - .7) / .5))]):
+            v.put(x, y + 2 + k, line, (RED if k > 3 else WHITE) | BOLD)
+
+    def late(self, v, age):
+        """The kitchen. It isn't usually this bright."""
+        floor = v.h - 12 if v.h >= 28 else v.h - 5
+        cx, wide = v.w // 2, min(40, v.w - 4)
+        for x in range(v.w):  # flames, which lean about
+            tall = v.h * (.2 + .22 * noise(x // 3, int(self.t * 5))
+                          + .1 * math.sin(x * .3 + self.t * 3))
+            for y in range(int(tall)):
+                f = y / tall
+                v.put(x, floor - y, "█" if f < .3 else "▓" if f < .55 else "▒" if f < .8
+                      else "░", (221, AMBER, 208, RED)[min(3, int(f * 4))])
+        x, top = cx - wide // 2, floor - 8
+        box = max(0, 1 - age / 1.4) ** 2
+        for k, row in enumerate(("┌" + "─" * (wide - 2) + "┐", None, None, None, None,
+                                 "└" + "─" * (wide - 2) + "┘")):
+            row = row or "│" + " " * (wide - 2) + "│"
+            v.put(x + box * v.w * .7, top + k, row, WHITE | BOLD)
+        if age > 1.4:
+            for k, line in enumerate(("ONE PIZZA. SLIGHTLY SMOKED",
+                                      "COOKED IN ....... 20 MIN 31 SEC",
+                                      "LEFT TO DRIVE ...  9 MIN 29 SEC",
+                                      "DISTANCE ........ 12 MILES")):
+                if age > 1.4 + k * .45:
+                    v.put(x + (wide - 31) // 2, top + 1 + k, line[:max(0, wide - 3)],
+                          (AMBER if k == 0 else RED if k == 2 else WHITE) | BOLD)
+
+    def road(self, v, gone, bend=0.0, hue=PINK, verge=22):
+        """An empty road. Returns a function from the world to the screen:
+        how far left or right, how high, and how far away."""
+        hz, low = v.h * .4, v.h - 5
+        span = max(1, low - hz)
+
+        def at(side, up, far):
+            f = 1 / far
+            return (v.w / 2 + bend * v.w * (1 - f) ** 2 + side * v.w * .42 * f,
+                    hz + span * f * (1 - up))
+        for y in range(int(hz) + 1, v.h):
+            far = span / max(.5, y - hz)
+            stripe = int((far + gone) * 1.5) % 2
+            v.put(0, y, ("." if stripe else " ") * v.w, verge)
+            a, b = at(-1, 0, far)[0], at(1, 0, far)[0]
+            v.put(a, y, " " * max(1, int(b - a)), GREY)
+        dots = Dots(v.w, v.h)
+        for side in (-1, 1):
+            old = None
+            for k in range(26):
+                x, y = at(side, 0, .8 + (k / 5) ** 2)
+                if old:
+                    dots.line(old[0] * 2, old[1] * 4, x * 2, y * 4, hue)
+                old = x, y
+        for k in range(14):  # the dashes down the middle
+            far = 1 + (k * 1.2 - gone) % 16.8
+            a, b = at(0, 0, far), at(0, 0, far + .5)
+            for nudge in (0, 1) if far < 3 else (0,):
+                dots.line(a[0] * 2 + nudge, a[1] * 4, b[0] * 2 + nudge, b[1] * 4, AMBER)
+        dots.draw(v)
+        return at
+
+    def city(self, v, bend=0.0):
+        """What's left of it, along the horizon."""
+        hz = int(v.h * .4)
+        for x in range(0, v.w, 5):
+            block = int(x + bend * 30) // 5
+            tall = int(v.h * (.04 + .16 * noise(block, 8, self.seed)))
+            for y in range(tall):
+                row = "".join("▪" if noise(block, y, k) > .62 else " " for k in range(4))
+                v.put(x, hz - y, "▌" + row, (BLUE, 60, 24)[block % 3])
+
+    @staticmethod
+    def passing(gone, count, gap):
+        """Things coming up the road, furthest first: which one, how far."""
+        first = math.ceil((gone + 1.05) / gap)
+        return [(n, n * gap - gone) for n in range(first + count, first - 1, -1)]
+
+    def sign(self, v, at, n, far):
+        side = 1 if n % 2 else -1
+        x, y = at(side * 1.55, 1.25, far)
+        foot = at(side * 1.55, 0, far)[1]
+        text = self.SIGNS[(n * 5 + self.seed) % len(self.SIGNS)]
+        hue = (PINK, CYAN, AMBER, GREEN)[n * 3 % 4]
+        for row in range(int(y), int(foot) + 1):
+            v.put(x, row, "║" if far < 4 else "│", GREY)
+        if far > 6:
+            v.put(x - 1, y, "▄▄▄", hue)
+        elif far > 4:
+            v.put(x - 4, y, "▄" * 9, hue)
+            v.put(x - 4, y + 1, "▀" * 9, hue)
+        else:
+            wide = len(text) + 4
+            x = max(0, min(v.w - wide, x - wide / 2))  # held in view, to be read
+            v.put(x, y - 1, "┌" + "─" * (wide - 2) + "┐", hue | BOLD)
+            v.put(x, y, "│ " + text + " │", hue | BOLD)
+            v.put(x, y + 1, "└" + "─" * (wide - 2) + "┘", hue | BOLD)
+
+    def traffic(self, v, at, n, far):
+        """Somebody obeying the speed limit, from behind."""
+        a, y = at(-.72 if n % 2 else .28, 0, far)
+        b, top = at(-.28 if n % 2 else .72, .3, far)
+        wide, hue = max(3, int(b - a)), (BLUE, 60, 95, 66)[n % 4]
+        for row in range(int(top), int(y) + 1):
+            v.put(a, row, "█" * wide, hue)
+        if y - top > 2:
+            v.put(a + wide * .2, top, "▒" * int(wide * .6), CYAN)
+        lamp = "█" * max(1, wide // 7)
+        v.put(a, (top + y) / 2, lamp, RED | BOLD)
+        v.put(a + wide - len(lamp), (top + y) / 2, lamp, RED | BOLD)
+
+    def drive(self, v, age):
+        gone, bend = (self.t - self.DRIVE) * 7, .22 * math.sin(self.t * .8)
+        self.city(v, bend)
+        at = self.road(v, gone, bend)
+        things = [(far, self.sign, n) for n, far in self.passing(gone, 4, 6)]
+        things += [(far, self.traffic, n) for n, far in self.passing(gone * .55, 3, 5)]
+        if self.t > self.LIGHTS:
+            things += [(far, self.lights, n) for n, far in self.passing(gone, 3, 8)]
+        for far, thing, n in sorted(things, key=lambda thing: -thing[0]):
+            thing(v, at, n, far)
+        if self.t > self.LIGHTS and v.w >= 60:
+            for k in range(9):  # everybody else has a green light too
+                born = .5 + k * .5
+                if born < age < born + 1.1:
+                    x = (.04 + .16 * noise(k, 3)) if k % 2 else .78 + .13 * noise(k, 3)
+                    v.put(x * v.w, v.h * (.5 + .3 * noise(k, 5)) - (age - born) * 2,
+                          ("HONK", "CRUNCH", "SORRY", "HONK HONK")[k % 4], AMBER | BOLD)
+
+    def lights(self, v, at, n, far):
+        """A junction. The lights change their minds as we get there."""
+        (a, y), (b, _) = at(-1.25, 1.05, far), at(1.25, 1.05, far)
+        foot = at(1.25, 0, far)[1]
+        v.put(a, y, "═" * max(1, int(b - a)), GREY)
+        for row in range(int(y), int(foot) + 1):
+            v.put(a, row, "║", GREY)
+            v.put(b, row, "║", GREY)
+        ours = far < 9
+        for side in (-.6, 0, .6):
+            x = at(side, 1.05, far)[0]
+            for k in range(3):
+                lit = k == (2 if ours else 0)
+                v.put(x - 1, y + 1 + k, "(●)" if far < 5 else "●",
+                      ((GREEN if ours else RED) | BOLD) if lit else 236)
+        v.put(at(0, 0, far)[0] - 4, at(0, 0, far)[1], "▀ ▀ ▀ ▀ ▀", WHITE)
+
+    def border(self, v, age):
+        """Passport control, for a cul-de-sac."""
+        stop = 1.3 + 5 * max(0, 1 - age / 1.1) ** 2
+        away = max(0, age - 4.2)
+        far = max(1.02, stop - away * .5)
+        at = self.road(v, age * 7 if age < 1.1 else 7 + away * 5, 0, PINK)
+        x, y = at(-1.1, .45, far)
+        end = at(1.1, .45, far)[0]
+        up = min(1, max(0, age - 3.6) / .5) * 1.35  # and now it lifts
+        dots, wide = Dots(v.w, v.h), end - x
+        for k in range(3):
+            dots.line(x * 2, y * 4 + k, (x + wide * math.cos(up)) * 2,
+                      (y - wide * .5 * math.sin(up)) * 4 + k, WHITE)
+        dots.draw(v)
+        for k in range(0, 40, 4):  # stripes
+            f = k / 40
+            v.put(x + wide * f * math.cos(up), y - wide * .5 * f * math.sin(up), "██", RED)
+        for row in range(int(y) - 3, int(at(0, 0, far)[1]) + 1):
+            v.put(x - 8, row, "▐██████▌", 60)
+        v.put(x - 6, y - 2, "(o_o)", WHITE | BOLD)
+        if age > .7:
+            top = 8 if v.h >= 24 else 4
+            HackTime.centre(v, top, ["THE SOVEREIGN REPUBLIC OF MAPLE HEIGHTS, PHASE 2",
+                                     "POPULATION 41. ARMY 40"][:2 if v.h >= 28 else 1],
+                            on(16, PINK) | BOLD)
+        if v.h < 28:
+            return
+        for k, line in enumerate(self.VISA):
+            if age > 1.4 + k * .55:
+                HackTime.centre(v, 11 + k, [line.ljust(34)],
+                                (GREEN if k == 3 else WHITE) | BOLD)
+
+    def surfer(self, v, age):
+        """Looking out of the back window."""
+        at = self.road(v, -age * 6, .12 * math.sin(age * 1.5), CYAN)
+        for n in range(5):  # signs, seen from behind, getting smaller
+            far = 1.1 + (n * 3 + age * 6) % 15
+            x, y = at(1.5 if n % 2 else -1.5, 1.1, far)
+            wide = max(1, int(22 / far))
+            for row in range(int(y), int(at(0, 0, far)[1])):
+                v.put(x, row, "│", GREY)
+            v.put(x - wide / 2, y, "▄" * wide, 60)
+        side, far = .75 * math.sin(age * 2.1), 2.6 + .4 * math.sin(age * 1.3)
+        x, y = at(side, 0, far)
+        lean = math.cos(age * 2.1)
+        rows = ((" __ ", "(oo)", "/||\\__", " ||", " /\\", "=o==o=") if lean > 0 else
+                ("   __ ", "  (oo)", "__/||\\", "   ||", "   /\\", " =o==o="))
+        dots = Dots(v.w, v.h)
+        hold = x + (3 if lean > 0 else -3), y - 3
+        for k in range(24):  # the line, which has some slack in it
+            f, g = k / 24, (k + 1) / 24
+            p = [(v.w / 2 + (hold[0] - v.w / 2) * q,
+                  v.h - 5 + (hold[1] - v.h + 5) * q + 2 * math.sin(math.pi * q))
+                 for q in (f, g)]
+            dots.line(p[0][0] * 2, p[0][1] * 4, p[1][0] * 2, p[1][1] * 4, AMBER)
+        dots.draw(v)
+        self.art(v, x - 3, y - 5, rows, WHITE | BOLD)
+        says = ("NICE CAR", "YOU MISSED MY STOP", "IS THAT PEPPERONI?")[
+            min(2, int(age / 1.5))]
+        v.put(x + 6, y - 6, " %s " % says, on(16, CYAN) | BOLD)
+
+    def shortcut(self, v, age):
+        """Not a road."""
+        gone = age * 6
+        hz = v.h * .4
+        self.city(v)
+        at = self.road(v, gone, 0, 22, 34)
+        for y in range(int(hz) + 1, v.h):  # over which: lawn
+            for x in range(y * 7 % 5, v.w, 5):
+                far = (v.h - 5 - hz) / max(.5, y - hz)
+                if noise(x // 5, (far + gone) * 2, 6) > .5:
+                    v.put(x, y, '"', 34 if x % 2 else 28)
+        for n, far in self.passing(gone, 4, 3):
+            if n == 9:  # the wedding
+                x, y = at(0, 0, far)
+                self.art(v, x - 5, y - 5, self.CAKE, PINK | BOLD)
+                if far < 7:
+                    v.put(x - 6, y - 6, "JUST MARRIED", WHITE | BOLD)
+                continue
+            if n % 3 == 0:  # a fence, for a moment
+                (a, y), b = at(-2.2, .3, far), at(2.2, .3, far)[0]
+                rows = max(1, int(at(0, 0, far)[1] - y))
+                for row in range(rows):
+                    v.put(a, y + row, "╫" * max(1, int(b - a)), 137 if row % 2 else 94)
+                continue
+            x, y = at((-1, .9, -.45, .5)[n % 4], 0, far)
+            rows = self.GARDEN[n % len(self.GARDEN)]
+            self.art(v, x - 4, y - len(rows) + 1, rows,
+                     (PINK, AMBER, WHITE, CYAN)[n % 4] | BOLD)
+        for k in range(16):  # bits of fence, still with us
+            f = (age * .9 + k / 16) % 1
+            a = noise(k, int(age * .9 + k / 16)) * math.tau
+            v.put(v.w / 2 + math.cos(a) * v.w * .55 * f,
+                  v.h * .55 - abs(math.sin(a)) * v.h * .4 * f + v.h * .45 * f * f,
+                  "/\\-=|"[k % 5], 137)
+
+    def jump(self, v, age):
+        """From the side, and in slow motion."""
+        f, low = min(1, age / 4.5), v.h - (12 if v.h >= 28 else 6)
+        high = max(2, min(v.h * .3, low - 17))  # clear of the title
+        left, right = int(v.w * .22), int(v.w * .78)
+        for x in range(v.w):
+            if left <= x <= right:
+                wave = .8 * math.sin(x * .35 + self.t * 2)
+                for y in range(int(low + wave * .5), v.h):
+                    v.put(x, y, "~" if (x + y + int(self.t * 3)) % 7 < 2 else "░",
+                          CYAN if (x + y) % 5 else BLUE)
+            else:
+                v.put(x, low, "▀", GREEN)
+                for y in range(low + 1, v.h):
+                    v.put(x, y, "▒", 22)
+        self.art(v, v.w * .5 + 2 * math.sin(self.t), low - 2, self.FLOATER, PINK | BOLD)
+        for k in range(12):  # stars, so that it's night and it's beautiful
+            v.put(noise(k, 1) * v.w, 8 + noise(k, 2) * v.h * .2, "*", GREY)
+        x = -8 + (v.w * .96) * f
+        y = low - 4 - math.sin(math.pi * f) * high
+        dots = Dots(v.w, v.h)
+        for k in range(40):  # where we've been
+            g = f * k / 40
+            if k % 2:
+                dots.dot((-2 + v.w * .96 * g) * 2,
+                         (low - 1 - math.sin(math.pi * g) * high) * 4, AMBER)
+        dots.draw(v)
+        self.art(v, x, y, self.CAR, RED | BOLD)
+        for k in range(4):  # the wheels keep going, out of habit
+            v.put(x + 3 + (k // 2) * 9 + k % 2, y + 3, "(" if k % 2 == 0 else "/-\\|"[
+                int(self.t * 8) % 4], WHITE | BOLD)
+        off = math.sin(math.pi * f)  # the pizza has its own ideas
+        self.art(v, x + 4, y - 1 - off * 4, ("[=PIZZA=]",), AMBER | BOLD)
+        if off > .5:
+            self.art(v, x + 2, y - 3 - off * 4, ("o  o   o  o",), RED | BOLD)
+
+    def door(self, v, age):
+        """The last ten seconds, and then the last less than one."""
+        t, low = self.t - self.DOOR, v.h - (12 if v.h >= 28 else 6)
+        rung = self.t - self.RING
+        top, cx = 8 if v.h >= 24 else 4, v.w // 2
+        wide = min(46, v.w - 4)
+        for y in range(top, low + 1):  # a house
+            v.put(cx - wide // 2, y, ("▒" if y % 3 else "▄") * wide, 60)
+        half = min(9, wide // 4)
+        opened = max(0, min(1, (rung - .5) / .5))
+        for y in range(top + 2, low + 1):
+            v.put(cx - half, y, "█" * half * 2, 221 if opened else 94)
+            if opened:
+                v.put(cx - half, y, "█" * int(half * 2 * (1 - opened)), 94)
+        if opened == 1:
+            self.art(v, cx - 3, low - 3, ("  .-. ", " (^_^)", " /| |\\", "  | | "),
+                     on(16, 221) | BOLD)
+        else:
+            v.put(cx + half - 3, (top + low) // 2 + 1, "o", AMBER | BOLD)
+        v.put(cx - 2, top + 3, " 42 ", on(16, WHITE) | BOLD)
+        bell = cx + half + 3, (top + low) // 2
+        v.put(bell[0], bell[1], "(•)", (GREEN if rung > 0 else RED) | BOLD)
+        reach = max(0, min(1, t / 2.2)) ** 3  # a finger, going as fast as it can
+        x = v.w - (v.w - bell[0] - 3) * reach
+        if rung < .5:
+            v.put(x, bell[1], "<====" + "=" * v.w, 223 | BOLD)
+            v.put(x + 5, bell[1] + 1, "==" + "=" * v.w, 223 | BOLD)
+        if 0 < rung < 2 and v.w >= 90:
+            v.put(cx + wide // 2 + 3, bell[1] - 2, "DING", WHITE | BOLD)
+            if rung > .35:
+                v.put(cx + wide // 2 + 9, bell[1] - 1, "DONG", WHITE | BOLD)
+        if rung > 1:
+            self.art(v, cx - 5, low, ("[=PIZZA=]",), on(16, AMBER) | BOLD)
+
+    def star(self, v, cx, cy, r, full, hue):
+        """Five points, r rows tall from the middle."""
+        for y in range(int(cy - r), int(cy + r) + 1):
+            for x in range(int(cx - 2 * r), int(cx + 2 * r) + 1):
+                a, b = (x - cx) / 2 / r, (y - cy) / r
+                angle = (math.atan2(a, -b) + math.pi / 5) % (math.tau / 5) - math.pi / 5
+                q = abs(angle)  # along the straight line from a point to a dent
+                edge = .309 / (.309 * math.cos(q) + .951 * math.sin(q))
+                if math.hypot(a, b) < edge:
+                    v.put(x, y, "█" if full else "░", hue if full else 238)
+
+    def review(self, v, age):
+        """The most dangerous thing you can post."""
+        t, seven = self.t, self.t >= self.STARS
+        low = v.h - 6
+        if t > self.FAMILY:
+            self.family(v, t - self.FAMILY)
+        count = 7 if seven else 5
+        full = min(7, 2 + int(max(0, t - self.STARS + .5) / .4)) if t > self.STARS - .5 else 2
+        r = max(1, min(4, v.w // (count * 5), (v.h - 18) // 3))
+        cy = v.h * .4 if v.h >= 24 else v.h * .3
+        for k in range(count):
+            x = v.w / 2 + (k - (count - 1) / 2) * r * 4.6
+            if k >= 5 and k >= full:
+                continue
+            self.star(v, x, cy, r, k < full, AMBER | BOLD)
+        words = (("ARRIVED ON TIME. BOX WAS A BIT SQUARE.", "- CUSTOMER, 42 MAPLE COURT")
+                 if t < self.STARS else
+                 ("BEST PIZZA OF MY LIFE. BEST LIFE OF MY LIFE.",
+                  "PLEASE TELL THE HELICOPTERS THEY CAN GO"))
+        if t - self.REVIEW > .8:
+            HackTime.centre(v, int(min(low - 3, cy + r + 2)), words, WHITE | BOLD)
+
+    def family(self, v, age):
+        """They only want to talk. They brought helicopters to talk with."""
+        low = v.h - 6
+        dots, spots = Dots(v.w, v.h), []
+        goal = v.w / 2, low
+        for k in range(6):
+            side = -1 if k % 2 else 1
+            come = 1 - max(0, 1 - max(0, age - k * .35) / 1.4) ** 3
+            home = v.w / 2 + side * v.w * (.2 + .125 * (k // 2) + .02)
+            x = home + side * v.w * .7 * (1 - come)
+            y = 8 + (k * 5 % 3) * max(1, v.h // 11) + .8 * math.sin(self.t * 2 + k)
+            spots.append((x, y, k))
+            if come > .8:  # a searchlight each
+                aim = goal[0] + v.w * .16 * math.sin(self.t * .9 + k * 1.7)
+                for edge in (-4, 4):
+                    dots.line(x * 2, (y + 4) * 4, (aim + edge) * 2, goal[1] * 4, 60)
+        dots.draw(v)
+        for x, y, k in spots:
+            rows = list(self.COPTER)
+            rows[0] = ("-----+-----", " ---=+=--- ")[int(self.t * 6 + k) % 2]
+            self.art(v, x - 5, y, rows, (WHITE if k % 2 else GREY) | BOLD)
+        for k in range(max(0, min(v.w // 11, int((age - 1) * 5)))):  # and some cars
+            x = v.w / 2 + (k // 2 + .5) * 11 * (1 if k % 2 else -1) - 4
+            v.put(x, low - 1, " _/==\\_ ", 60 | BOLD)
+            v.put(x, low, "'o----o'", 60 | BOLD)
+
+    def room(self, v, _):
+        """Your terminal, the room it's in, and whoever is sitting at it."""
+        t = self.t
+        ease = lambda a, secs: (lambda f: f * f * (3 - 2 * f))(
+            max(0, min(1, (t - a) / secs)))
+        out = ease(self.BACK, 2.6) - ease(self.SIT, 2.4)  # 0: nose to the screen
+        x0, y0 = v.w * .24 * out, v.h * .28 * out  # the monitor
+        wide, tall = v.w * (1 - .48 * out), v.h * (1 - .52 * out)
+
+        def at(a, b):
+            """Places in the room: the monitor goes from 0, 0 to 1, 1."""
+            return x0 + wide * a, y0 + tall * b
+        if out > 0:
+            self.wall(v, at)
+        for y in range(max(0, int(y0)), min(v.h, math.ceil(y0 + tall))):
+            row = int((y - y0) / tall * v.h)
+            if 0 <= row < len(self.screen):
+                chars, styles = self.screen[row]
+                for x in range(int(x0), min(v.w, math.ceil(x0 + wide))):
+                    col = int((x - x0) / wide * v.w)
+                    if 0 <= col < len(chars):
+                        v.put(x, y, chars[col], styles[col])
+        if out > 0:
+            a, b = int(x0) - 2, int(y0) - 1
+            across, down = math.ceil(wide) + 4, math.ceil(tall) + 1
+            v.put(a, b, "▄" * across, 240)
+            v.put(a, b + down, "▀" * across, 240)
+            for y in range(b + 1, b + down):
+                v.put(a, y, "██", 240)
+                v.put(a + across - 2, y, "██", 240)
+        if t < self.LEAVE:  # the call
+            self.popup(v, at, t, ("INCOMING ORDER", "1 PEPPERONI, LARGE",
+                                  "FROM: THE MOB", "[ YES ]   [ ALSO YES ]"), RED)
+        elif t < self.HOME:
+            self.popup(v, at, 9, ("SCREEN LOCKED", "BACK IN 30 MINUTES", "OR ELSE"), AMBER)
+        elif t > self.AGAIN:
+            gone = t > self.IGNORE
+            self.popup(v, at, t - self.AGAIN, (
+                "INCOMING ORDER", "1 GARLIC BREAD", "FROM: THE MOB",
+                "[ IGNORED ]" if gone else "[ YES ]   [ IGNORE ]"), GREY if gone else RED)
+        if out > .02:
+            self.hacker(v, at, tall, out)
+
+    def popup(self, v, at, age, rows, hue):
+        """On the terminal, wherever that has got to."""
+        if age < .6:
+            return
+        wide = min(v.w, max(map(len, rows)) + 6)
+        x, y = at(.5, .42)
+        x, y = x - wide / 2, y - len(rows) / 2 - 1
+        v.put(x, y, rows[0].center(wide), on(16, hue) | BOLD)
+        for k, row in enumerate(("",) + rows[1:] + ("",)):
+            v.put(x, y + 1 + k, row.center(wide), on(WHITE, 236) | BOLD)
+
+    def wall(self, v, at):
+        """A room where the bin was last emptied in 1999."""
+        _, desk = at(0, 1.12)
+        for y in range(v.h):
+            v.put(0, y, " " * v.w, GREY)
+            if y > desk:
+                v.put(0, y, "▒" * v.w if y < desk + 1.01 else "░" * v.w,
+                      137 if y < desk + 1.01 else 94)
+        x, y = at(.42, 1.03)
+        v.put(x, y, "█" * max(1, int(at(.58, 0)[0] - x)), 240)  # the stand
+        things = (
+            (-.34, .02, ("┌──────────┐", "│ HACK THE │", "│  PLANET  │", "│ (LATER)  │",
+                         "└──────────┘"), PINK),
+            (1.12, .0, ("┌────┬────┐", "│ *  │  ) │", "│   *│    │", "├────┼────┤",
+                        "│▖▙▟▖│▗▙▖▄│", "└────┴────┘"), BLUE),
+            (-.33, .86, ("  ) )  ", " ____  ", "|    |)", "|____| "), WHITE),
+            (-.17, 1.0, ("[=====]", "[=====]"), AMBER),
+            (1.1, .92, (" ___ ___ ", "|___|___|", "|___|___|"), GREY),
+            (1.27, .82, ("  \\|/ ", " \\\|/", "  |_| ", "  |_| "), GREEN))
+        for a, b, rows, hue in things:
+            x, y = at(a, b)
+            self.art(v, x, y, rows, hue | BOLD)
+
+    def hacker(self, v, at, tall, out):
+        """Seen from behind, in the hoodie. And seen leaving, at speed."""
+        t, seat = self.t, self.LEAVE + .8
+        cx, low = at(.5, 1.5)
+        low += (1 - out) * v.h  # we were looking through their eyes
+        away = seat < t < self.SIT - 1.1
+        swing = max(0, 1 - max(0, t - seat) / 3.5) if t < self.HOME else 0
+        turn = abs(math.cos((t - seat) * 5 * swing)) if away else 1  # the chair
+        half, r = max(1, v.w * .085 * (.35 + .65 * turn)), tall * .2
+        for y in range(int(low - tall * .62), v.h - 4):
+            f = (y - low + tall * .62) / (tall * .62)
+            wide = half * min(1, .8 + f)
+            v.put(cx - wide, y, "▐" + "█" * int(wide * 2 - 1) + "▌", 52)
+        if not away:
+            up = tall * .12 * max(0, min(1, (t - self.LEAVE) / .8)) if t < seat else 0
+            for y in range(int(low - tall * 1.05 - up), v.h - 4):
+                b = (y - low + tall * .82 + up) / r
+                head = r * 1.5 * math.sqrt(max(0, 1 - b * b))
+                body = min(v.w * .13, r * 1.2 + (b - .7) * r * 1.6) if b > .7 else 0
+                wide = int(max(head, body))
+                if wide:
+                    v.put(cx - wide, y, "█" * (wide * 2), 238)
+                    v.put(cx - wide, y, "▐", CYAN)  # lit by the screen
+                    v.put(cx + wide - 1, y, "▌", CYAN)
+            return
+        if t < self.HOME:
+            x, way = cx + (t - seat) / 2.2 * v.w * .75, 1
+        else:
+            x, way = v.w * 1.05 - (v.w * 1.05 - cx) * min(
+                1, (t - self.HOME) / (self.SIT - 1.1 - self.HOME)), -1
+        self.runner(v, x, v.h - 5.5, max(4, v.h * .42), way, t * (11 if way > 0 else 6))
+
+    @staticmethod
+    def runner(v, x, foot, tall, way, step):
+        """Somebody in a hurry. x and foot in cells, tall in rows."""
+        dots, u = Dots(v.w, v.h), tall * 4 / 8
+        x, foot = x * 2, foot * 4 - abs(math.sin(step)) * u * .4
+        lean = way * u * .7
+        hip, neck = (x, foot - 3.4 * u), (x + lean, foot - 6 * u)
+
+        def limb(start, swing, long, bend, hue):
+            a, b = start
+            knee = a + math.sin(swing) * long * way, b + math.cos(swing) * long
+            swing -= bend
+            end = knee[0] + math.sin(swing) * long * way, knee[1] + math.cos(swing) * long
+            for p, q in ((start, knee), (knee, end)):
+                for k in range(-2, 3):
+                    dots.line(p[0] + k * u * .1, p[1], q[0] + k * u * .1, q[1], hue)
+        for side, hue in ((0, 24), (math.pi, CYAN)):
+            limb(hip, .8 * math.sin(step + side), 1.7 * u, .5 + .5 * math.cos(step + side),
+                 hue)
+            limb((neck[0], neck[1] + .4 * u), .9 * math.sin(step + side + math.pi), 1.2 * u,
+                 -1.2, hue)
+        for k in range(-6, 7):
+            dots.line(neck[0] + k * u * .1, neck[1], hip[0] + k * u * .08, hip[1], CYAN)
+        for k in range(int(-u), int(u) + 1):  # the hood
+            across = math.sqrt(max(0, u * u - k * k))
+            dots.line(neck[0] + lean * .3 - across, neck[1] - u * .9 + k,
+                      neck[0] + lean * .3 + across, neck[1] - u * .9 + k, WHITE)
+        dots.draw(v)
+
+
 PIECES = [HackTime, Enhance, HackPlanet, Mainframe, OneKeyboard, Infection,
-          AgentSwarm]
+          AgentSwarm, PizzaRun]
 
 
 class Prompt:
