@@ -1,5 +1,12 @@
 # HOLLYWOO
 
+> [!CAUTION]
+> ## ⚠️ Flashing lights
+>
+> **Hollywoo flashes and blinks constantly, with fast motion across the whole window.
+> Please don't run it if you have photosensitive epilepsy or are sensitive to
+> flashing lights.** Check with anyone who can see your screen, too.
+
 **Look extremely busy hacking the mainframe.**
 
 You know the scene. Someone in a dark room types for four seconds, says "I'm
@@ -13,9 +20,6 @@ Inspired by [hollywood](https://github.com/dustinkirkland/hollywood), Dustin
 Kirkland's original and much-loved busy terminal. That one walked so this one could
 trip over the power cable. Hollywoo is a new take written from scratch, and shares no
 code with it.
-
-> **It flashes. A lot.** Fast motion and blinking are constant. Please skip this
-> one if you're sensitive to flashing.
 
 ## Get in
 
