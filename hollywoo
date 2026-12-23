@@ -3026,6 +3026,10 @@ EFFECTS = {
 }
 
 
+# The long ones, worth joining late if they weren't ready in time.
+SOUNDTRACKS = ("satellite", "planet", "mainframe", "keyboard", "lost", "infection",
+               "agents", "pizza")
+
 # Panel sounds. Moments that chime use this scale; ongoing noise uses grit().
 SCALE = [293.7, 349.2, 392.0, 440.0, 523.3, 587.3, 698.5, 784.0, 880.0]
 
@@ -3351,7 +3355,9 @@ class Sound:
         self.retune = None  # when to act on a new volume
         self.leaving = None  # the player being replaced, and when to stop it
         self.excerpt = os.path.join(self.dir, "playing-%d.wav" % os.getpid())
+        self.rest = os.path.join(self.dir, "playing-%d-late.wav" % os.getpid())
         self.playing, self.held = [], None
+        self.late = None  # an effect still being made, and when it was due
         self.started = 0.0
         self.prepare()
 
@@ -3391,7 +3397,7 @@ class Sound:
         self.effects = not self.effects
         for proc in self.playing:
             self.stop(proc)
-        self.playing, self.held = [], None
+        self.playing, self.held, self.late = [], None, None
         self.prepare()
 
     def path(self, name):
@@ -3410,6 +3416,8 @@ class Sound:
         if self.maker and self.maker.poll() is not None:
             self.maker = None
         now = time.monotonic()
+        if self.late:
+            self.catch_up(now)
         if self.leaving and now >= self.leaving[1]:
             self.stop(self.leaving[0])
             self.leaving = None
@@ -3437,6 +3445,31 @@ class Sound:
         self.song = None
         self.play_from(0)
         self.broken = self.song is None
+
+    def catch_up(self, now):
+        """Join a set piece's soundtrack part of the way through, if it was
+        still being made when the set piece began."""
+        name, due = self.late
+        path = self.path(name + ".wav")
+        if not os.path.exists(path):
+            if not self.maker:
+                self.late = None  # it's never coming
+            return
+        self.late = None
+        with wave.open(path, "rb") as f:
+            start = int((now - due + Klaxon.LAG) * RATE)
+            if start >= f.getnframes():
+                return
+            f.setpos(start)
+            data = f.readframes(f.getnframes() - start)
+        with wave.open(self.rest, "wb") as f:
+            f.setnchannels(1)
+            f.setsampwidth(2)
+            f.setframerate(RATE)
+            f.writeframes(data)
+        proc = self.spawn(self.player + [self.rest])
+        if proc:
+            self.playing.append(proc)
 
     def turn(self, by):
         """Music louder or quieter. Effects stay as they are."""
@@ -3496,6 +3529,9 @@ class Sound:
         proc = None
         if self.player and os.path.exists(self.path(name + ".wav")):
             proc = self.spawn(self.player + [self.path(name + ".wav")])
+        elif self.player and self.maker and name in SOUNDTRACKS:
+            self.late = name, time.monotonic()
+            return False
         if proc:
             self.playing.append(proc)
             if kind == "voice":
@@ -3515,7 +3551,7 @@ class Sound:
         for proc in [self.maker, self.song] + self.playing + [
                 self.leaving and self.leaving[0]]:
             self.stop(proc)
-        for path in (self.excerpt, self.excerpt + ".new"):
+        for path in (self.excerpt, self.excerpt + ".new", self.rest):
             if os.path.exists(path):
                 os.remove(path)
 
